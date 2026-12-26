@@ -1,1 +1,4 @@
 duckdb
+numpy
+pandas
+scipy
