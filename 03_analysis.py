@@ -40,15 +40,14 @@ show("What dirty data would have told us", pd.DataFrame([
 # ---------- M2: unit economics since launch ----------
 db.execute("""
 CREATE TABLE econ AS
-WITH night_n AS (SELECT city, count(*) n FROM orders_clean WHERE since_launch AND is_night GROUP BY city)
 SELECT o.*, c.rider_cost_per_order AS rider, k.packaging_cost_per_order AS packaging,
   k.gross_margin_on_goods*(o.gmv-o.discount) AS goods_margin,
-  CASE WHEN o.is_night THEN s.cost/m.n ELSE 0 END AS store_cost,
+  CASE WHEN o.is_night THEN k.night_store_cost_per_store_per_night_inr
+       / count(*) OVER (PARTITION BY o.store_id, o.ts_ist::DATE, o.is_night) ELSE 0 END AS store_cost,
   CASE WHEN hour(ts_ist) < 2 THEN '1. 00-02' WHEN hour(ts_ist) < 4 THEN '2. 02-04'
        WHEN hour(ts_ist) < 12 THEN '3. 06-12' WHEN hour(ts_ist) < 17 THEN '4. 12-17'
        WHEN hour(ts_ist) < 22 THEN '5. 17-22' ELSE '6. 22-24' END AS band
 FROM orders_clean o CROSS JOIN cost_sheet k JOIN rider_cost c ON c.hour = hour(o.ts_ist)
-JOIN night_n m USING (city) JOIN night_store_cost s USING (city)
 WHERE o.since_launch""")
 
 cols = """count(*) AS orders, round(avg(gmv),2) AS gmv, round(avg(discount),2) AS discount,
