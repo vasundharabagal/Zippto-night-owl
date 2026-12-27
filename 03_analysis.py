@@ -159,5 +159,34 @@ t.loc["TOTAL"] = t.sum()
 show("8-week night profit by city under each policy (Rs)", t.rename_axis("city").reset_index(),
      "Each randomised group's night margin per user, scaled to all users in the city, minus night store cost.")
 
+# ---------- Stress tests on the recommendation ----------
+late = q("""SELECT c.city, a.experiment_group AS grp, sum(o.margin_before_store)*4 AS m
+  FROM orders_clean o JOIN assignment a USING (customer_id)
+  JOIN read_csv('data_raw/customers.csv') c ON c.customer_id = o.customer_id
+  WHERE o.is_night AND o.ts_ist >= '2026-11-09' GROUP BY ALL""").set_index(["city", "grp"]).m
+size = u.groupby(["city", "grp"]).size()
+ref = q("""SELECT customer_id, sum(refunded) AS refunded FROM orders_clean
+  WHERE since_launch AND is_night GROUP BY 1""").set_index("customer_id").refunded
+per_ref = u.assign(r=u.customer_id.map(ref).fillna(0)).groupby(["city", "grp"]).r.mean()
+paid = [[c,
+         round(by_city.control[c] * users[c] - cost[c]),
+         round(late[c, "control"] / size[c, "control"] * users[c] - cost[c]),
+         round((by_city.control[c] - per_ref[c, "control"]) * users[c] - cost[c])] for c in cost.index.sort_values()]
+show("Stress test: 8-week night profit at Rs 25 (Rs)",
+     pd.DataFrame(paid, columns=["city", "cost sheet formula", "weeks 7-8 run rate", "if refunds are also deducted"]))
+stores_per_city = q("SELECT city, count(*) AS n FROM stores WHERE night_enabled GROUP BY 1").set_index("city").n
+orders_pu = u.groupby(["city", "grp"]).night_orders.mean()
+margin_pu = u.groupby(["city", "grp"]).night_margin.mean()
+target = [[c,
+           round(orders_pu[c, "control"] * users[c] / stores_per_city[c] / 56, 1),
+           round(2300 / (margin_pu[c, "control"] / orders_pu[c, "control"]), 1),
+           round(2300 / ((margin_pu[c, "control"] - per_ref[c, "control"]) / orders_pu[c, "control"]), 1)]
+          for c in cost.index.sort_values()]
+show("Orders per store per night at Rs 25: expected and needed",
+     pd.DataFrame(target, columns=["city", "expected", "needed (cost sheet)", "needed if refunds deducted"]))
+show("Speed: orders delivered within 10 minutes", q("""SELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END AS period,
+  round(100*avg((delivered_minutes<=10)::INT),1) AS within_10_min_pct, round(avg(delivered_minutes),2) AS avg_minutes
+  FROM orders_clean WHERE since_launch GROUP BY 1 ORDER BY 1 DESC"""))
+
 open("results.md", "w").write("# Results\n\n" + "\n\n".join(out) + "\n")
 print("\n\n".join(out))

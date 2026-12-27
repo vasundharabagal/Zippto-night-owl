@@ -172,3 +172,34 @@ Assumes users behave like their experiment group and that riders and stores can 
 | TOTAL | -368029 | -892395 |
 
 Each randomised group's night margin per user, scaled to all users in the city, minus night store cost.
+
+## Stress test: 8-week night profit at Rs 25 (Rs)
+
+| city | cost sheet formula | weeks 7-8 run rate | if refunds are also deducted |
+| --- | --- | --- | --- |
+| Bengaluru | 75430 | 77958 | -55433 |
+| Gurugram | -226502 | -209164 | -291421 |
+| Hyderabad | -210871 | -210654 | -258490 |
+| Mumbai | -6086 | 21301 | -117197 |
+
+
+
+## Orders per store per night at Rs 25: expected and needed
+
+| city | expected | needed (cost sheet) | needed if refunds deducted |
+| --- | --- | --- | --- |
+| Bengaluru | 42.6 | 37.2 | 47.8 |
+| Gurugram | 21.1 | 37.7 | 48.6 |
+| Hyderabad | 21.5 | 36.3 | 43.1 |
+| Mumbai | 36.7 | 37.1 | 47.5 |
+
+
+
+## Speed: orders delivered within 10 minutes
+
+| period | within_10_min_pct | avg_minutes |
+| --- | --- | --- |
+| Night | 28.4 | 12.51 |
+| Day | 66.6 | 9.12 |
+
+
